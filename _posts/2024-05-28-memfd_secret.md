@@ -71,16 +71,23 @@ The range sweep will span the first byte of `argv[0]` to the last byte of `argv[
 ```
 #define PAGE_SZ 4096 // Not PAGE_SIZE because we don't want to conflict
 
-// My `ALIGN` macro here is over-adapted to covering cases where I'm doing integral offsets and also pointers.
+// My `ALIGN` macro here is over-adapted to covering cases where I'm doing
+// integral offsets and also pointers.
 // You may not want to use this.
-#define ALIGN(x, a) (typeof(x)) (((uintptr_t)(x) + ((uintptr_t)(a) - 1)) & ~((uintptr_t)(a) - 1))
-#define PAGE_ALIGN(x) ALIGN(x, PAGE_SZ) // Round "up" (down?) to the nearest page
-#define PAGE_TRUNC(x) (PAGE_ALIGN(x) - PAGE_SZ) // Gets the top of the containing page
+#define ALIGN(x, a) \
+    (typeof(x)) (((uintptr_t)(x) + ((uintptr_t)(a) - 1)) & \
+                 ~((uintptr_t)(a) - 1))
+// Round "up" (down?) to the nearest page
+#define PAGE_ALIGN(x) ALIGN(x, PAGE_SZ)
+// Gets the top of the containing page
+#define PAGE_TRUNC(x) (PAGE_ALIGN(x) - PAGE_SZ)
 
 ...
 
 unsigned char *first_page = PAGE_TRUNC(argv[0]);
-unsigned char *last_page = PAGE_TRUNC(argv[argc - 1] + strlen(argv[argc - 1]) + 1); // +1 for the zero byte.  Not that it matters!
+// +1 for the zero byte.  Not that it matters!
+unsigned char *last_page =
+    PAGE_TRUNC(argv[argc - 1] + strlen(argv[argc - 1]) + 1);
 size_t num_pages = (last_page - first_page) / PAGE_SZ;
 ```
 
@@ -101,9 +108,12 @@ On the other hand, if we map _over_ the target range, we won't have access to th
 The typical move would be to `malloc()` or `mmap()` a buffer, then copy into it.
 Let's do that, but with a twist.
 ```
-unsigned char *copy = mmap(NULL, num_pages * PAGE_SZ, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+unsigned char *copy = mmap(NULL, num_pages * PAGE_SZ, PROT_READ | PROT_WRITE,
+                           MAP_SHARED, fd, 0);
 memcpy(copy, first_page, num_pages * PAGE_SZ);
-unsigned char *secret = mmap(first_page, num_pages * PAGE_SZ, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0);
+unsigned char *secret = mmap(first_page, num_pages * PAGE_SZ,
+                             PROT_READ | PROT_WRITE,
+                             MAP_SHARED | MAP_FIXED, fd, 0);
 munmap(copy, num_pages * PAGE_SIZE);
 close(fd);
 ```

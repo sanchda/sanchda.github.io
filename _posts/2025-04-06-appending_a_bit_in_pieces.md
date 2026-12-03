@@ -277,8 +277,8 @@ typedef struct {
 | is_locked   | Atomic, indicating metadata is in a sensitive intermediate state |
 | is_panicked | Atomic, Bail out, can't use this |
 | file_size   | Synced to size of file |
-| cursor      | Points to the location where the next write operation should occur |
-| page_size   | Chunk size is a multiple of this, plus we need to know it for mmap |
+| cursor      | Points to where the next write operation should occur |
+| page_size   | Chunk size is a multiple of this, and mmap needs to know it |
 | chunk_size  | Defines how much to grow the file when needed |
 
 The really important thing to look at here is the `cursor` and the `chunk_size`, since these define a lot of the downstream dynamics.
@@ -344,7 +344,7 @@ Suppose we have a setup where the chunk size is one page, and we allocated just 
 ```
 +-------------------+     +-------------------+
 | Metadata          |     | Data File         |
-|-------------------|     |-------------------|
+|---------------|     |---------------|
 | version: 1        |     | +--------------+  |
 | is_ready: true    |     | | Chunk 1      |  |
 | is_locked: false  |     | |              |  |
@@ -365,7 +365,7 @@ At the end of an expansion process, what we want is:
 ```
 +-------------------+     +-------------------------+
 | Metadata          |     | Data File (Expanded)   |
-|-------------------|     |------------------------|
+|---------------|     |------------------------|
 | version: 1        |     | +--------------+       |
 | is_ready: true    |     | |.Chunk 1......|       |
 | is_locked: false  |     | |....(full)....|       |
@@ -563,7 +563,7 @@ case 3: write spans multiple chunks (direct pwrite)
 +----------+----------+----------+
 | chunk 0  | chunk 1  | chunk 2  |
 +----------+----------+----------+
-     |-------------------|
+     |---------------|
          write (8kb)
 ```
 
@@ -617,8 +617,8 @@ Was it worth the effort?
 
 > Running benchmarks with 4 processes, 100000 operations per process, 128 bytes per operation
 
-| Category | Total Time (ms) | Time per Call (μs) | Throughput (GB/s) |
-|----------|----------------|-------------------|------------------|
+| Category | Total Time (ms) | Per Call (μs) | Throughput (GB/s) |
+|----------|----------------|---------------|------------------|
 | mmlog | 101 | 0.25 | 3.777 |
 | O_APPEND with write() | 388 | 0.97 | 0.983 |
 | writev() with O_APPEND | 375 | 0.94 | 1.017 |
@@ -632,8 +632,8 @@ Here's a completely degenerative example.
 
 > Running benchmarks with 4 processes, 100000 operations per process, 1 bytes per operation
 
-| Category | Total Time (ms) | Time per Call (μs) | Throughput (GB/s) |
-|----------|----------------|-------------------|------------------|
+| Category | Total Time (ms) | Per Call (μs) | Throughput (GB/s) |
+|----------|----------------|---------------|------------------|
 | mmlog | 16 | 0.04 | 0.186 |
 | O_APPEND with write() | 379 | 0.95 | 0.008 |
 | writev() with O_APPEND | 369 | 0.92 | 0.008 |
@@ -652,8 +652,8 @@ I think this is actually a sign that I have a bug in the implementation, but for
 
 > Running benchmarks with 4 processes, 10000 operations per process, 4095 bytes per operation
 
-| Category | Total Time (ms) | Time per Call (μs) | Throughput (GB/s) |
-|----------|----------------|-------------------|------------------|
+| Category | Total Time (ms) | Per Call (μs) | Throughput (GB/s) |
+|----------|----------------|---------------|------------------|
 | mmlog | 302 | 7.55 | 4.041 |
 | O_APPEND with write() | 114 | 2.85 | 10.705 |
 | writev() with O_APPEND | 162 | 4.05 | 7.533 |

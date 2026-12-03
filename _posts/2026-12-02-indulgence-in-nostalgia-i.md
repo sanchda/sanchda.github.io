@@ -5,12 +5,13 @@ tags: systems-programming, compilers, emulation, web
 ---
 
 Let's quote famous comedians because we lack our own originality and must therefore rely on fixtures of our shared culture to inspire engagement.
-> I don't want fancy things,
-> or fancy-schmancy things.
-> I don't even want fancy-schmancy-wancy things,
-> or fancy-schmancy-take-a-trip-to-Francey things.
-> What I want,
-> is wasting your time
+
+> I don't want fancy things,\
+> or fancy-schmancy things.\
+> I don't even want fancy-schmancy-wancy things,\
+> or fancy-schmancy-take-a-trip-to-Francey things.\
+> What I want,\
+> is wasting your time\
 > and mine.
 
 Anyway.
@@ -98,7 +99,7 @@ Role descriptions below are my own, although they roughly align with Intel's doc
 
 Register|Role
 --------|----
-CS      | Code Segment; implies the segment used by the IP (instruction pointer)
+CS      | Code Segment; implies the segment of the IP (instruction pointer)
 DS      | Data/Default Segment; usually the one implied if no other is
 SS      | Stack Segment; indicates which segment the stack is in
 ES      | Extra Segment used for certain instructions
@@ -110,21 +111,21 @@ Registers|Role
 AX, BX, CX, DX | General-purpose registers
 AH, BH, ...    | Just the high bytes of the above
 AL, BL, ...    | We go low
-SP, BP, SI, DI | stack and base pointer, and the source/dest indices (no detail provided here)
+SP, BP, SI, DI | stack and base pointers, source/dest indices (no detail here)
 IP             | Instruction Pointer
 
 And some flags--this is actually FLAGS, a 16-bit register, but I think they're mostly thought of as their own thing
 
 Flag|Role
 ---|-----
-CF | Carry flag (i.e., addition spills out of bit 15, or bit 7 for bytes; also a subtraction's borrow)
+CF | Carry (addition spills out of bit 15, or bit 7 for bytes; or a borrow)
 PF | Parity (the low byte contains an even number of set bits)
-AF | Aux carry (carry/borrow crosses bits 3 and 4, this is mostly for decimal-adjust ops)
+AF | Aux carry (carry/borrow crosses bits 3 and 4; for decimal-adjust ops)
 ZF | Zero; the result was zero
-SF | Sign; copies the top bit (bit 15 for a word-register, bit 7 for a byte-register)
+SF | Sign; copies the top bit (bit 15 for a word, bit 7 for a byte)
 OF | Overflow (signed)
 TF | Trap (control flag); single-stepping mode
-IF | Interrupt (control flag); whether the CPU accepts maskable external interrupts
+IF | Interrupt (control flag); whether the CPU takes maskable interrupts
 DF | Direction (control flag); which direction for certain string functions
 
 All right, so that's a chunk of the physical hardware, but let's talk about how it works.
@@ -532,8 +533,8 @@ Offset | Bytes | Meaning
 02 | `56 00`, `01 00` | 86 bytes in the last 512-byte page; 1 page
 06 | `01 00` | 1 relocation
 08 | `03 00` | header is 3 paragraphs (48 bytes)
-0A | `80 02`, `80 02` | request `280h` extra paragraphs (10 KB), as both the minimum and the maximum
-0E | `02 00`, `10 28` | SS:SP = `0002:2810`, segment relative to wherever DOS loads the image
+0A | `80 02`, `80 02` | `280h` extra paragraphs (10 KB), the minimum and maximum
+0E | `02 00`, `10 28` | SS:SP = `0002:2810`, relative to where DOS loads it
 14 | `00 00`, `00 00` | CS:IP = `0000:0000`, address of `..start`
 18 | `20 00` | specify that the relocation table starts at 20h
 20 | `01 00 00 00` | relocation: the word at `0000:0001`
@@ -612,12 +613,12 @@ The intentionality of the prevailing design, which sits apart from the earthly i
 
 Let me set the stage a bit with another quote.
 
-> Mathematics, rightly viewed,
-> possesses not only truth, but
-> supreme beauty—
-> a beauty cold
-> and austere,
-> like that of sculpture...
+> Mathematics, rightly viewed,\
+> possesses not only truth, but\
+> supreme beauty—\
+> a beauty cold\
+> and austere,\
+> like that of sculpture...\
 > -- Bertrand Russell
 
 Systems, despite their utility and value, are the product of constraints, intentions, and plans all together.

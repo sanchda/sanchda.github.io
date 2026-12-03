@@ -61,7 +61,11 @@ Let's check the system.
 ```
 $ strace ./foo
 ...
-perf_event_open({type=PERF_TYPE_SOFTWARE, size=PERF_ATTR_SIZE_VER7, config=PERF_COUNT_SW_DUMMY, sample_period=0, sample_type=0, read_format=0, comm=1, precise_ip=0 /* arbitrary skid */, ...}, 0, -1, -1, 0) = -1 EACCES (Permission denied)
+perf_event_open({type=PERF_TYPE_SOFTWARE, size=PERF_ATTR_SIZE_VER7,
+                 config=PERF_COUNT_SW_DUMMY, sample_period=0, sample_type=0,
+                 read_format=0, comm=1,
+                 precise_ip=0 /* arbitrary skid */, ...},
+                0, -1, -1, 0) = -1 EACCES (Permission denied)
 ```
 
 Correct me if I'm wrong, but `EACCESS` is usually not a good thing.
@@ -121,7 +125,11 @@ After the discussion above, and from reading around in the `perf_event_open()` m
 ...
 $ strace ./main
 ...
-perf_event_open({type=PERF_TYPE_SOFTWARE, size=PERF_ATTR_SIZE_VER7, config=PERF_COUNT_SW_DUMMY, sample_period=0, sample_type=0, read_format=0, comm=1, precise_ip=0 /* arbitrary skid */, ...}, 0, -1, -1, 0) = 3
+perf_event_open({type=PERF_TYPE_SOFTWARE, size=PERF_ATTR_SIZE_VER7,
+                 config=PERF_COUNT_SW_DUMMY, sample_period=0, sample_type=0,
+                 read_format=0, comm=1,
+                 precise_ip=0 /* arbitrary skid */, ...},
+                0, -1, -1, 0) = 3
 ```
 
 This certainly addresses the symptom, but the nature of the fix should be unsatisfying.
@@ -174,7 +182,8 @@ Every ringbuffer consists of a single metadata page, followed by a power of two 
 Let's check it out.  Here's a small ringbuffer to start out.
 
 ```
-      unsigned char *buf = mmap(NULL, 4096 + 4096*2*2, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+      unsigned char *buf = mmap(NULL, 4096 + 4096*2*2, PROT_READ | PROT_WRITE,
+                                MAP_SHARED, fd, 0);
 ```
 
 There's just one problem, though.
@@ -191,9 +200,14 @@ Something like this:
     size_t rb_size = page_size + rb_data;
 
     // Actual mappings (please check for MAP_FAILED)
-    unsigned char *base_addr = mmap(NULL, rb_size + rb_data, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    unsigned char *second_map = mmap(base_addr + rb_data, rb_size, PROT_READ | PROT_WRITE, MAP_FIXED | MAP_SHARED, fd, 0);
-    unsigned char *first_map = mmap(base_addr, rb_size, PROT_READ | PROT_WRITE, MAP_FIXED | MAP_SHARED, fd, 0);
+    unsigned char *base_addr = mmap(NULL, rb_size + rb_data, PROT_NONE,
+                                    MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    unsigned char *second_map = mmap(base_addr + rb_data, rb_size,
+                                     PROT_READ | PROT_WRITE,
+                                     MAP_FIXED | MAP_SHARED, fd, 0);
+    unsigned char *first_map = mmap(base_addr, rb_size,
+                                    PROT_READ | PROT_WRITE,
+                                    MAP_FIXED | MAP_SHARED, fd, 0);
 
     // Return
     return base_addr;
@@ -370,7 +384,8 @@ int main(int argc, char **argv) {
     enable_perf_events(config);
     prctl(PR_SET_NAME, "poop", 0, 0, 0);
 
-    struct perf_event_header *event = get_next_event(config->buffers, config->fds, config->n);
+    struct perf_event_header *event =
+        get_next_event(config->buffers, config->fds, config->n);
     struct perf_event_comm *comm = (struct perf_event_comm *)event;
 
     // Check if we got an event
@@ -459,9 +474,12 @@ perf_event_open({type=PERF_TYPE_SOFTWARE,
 Next up, our ringbuffer mapping trick, in all of its glory.
 Remember we map the whole space, then map the ringbuffer (`1 + 2^n` pages) to the end, then we map the same to the front so it overlaps the second map's metadata page:
 ```
-mmap(NULL, 36864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fca19151000
-mmap(0x7fca19155000, 20480, PROT_READ|PROT_WRITE, MAP_SHARED|MAP_FIXED, 10, 0) = 0x7fca19155000
-mmap(0x7fca19151000, 20480, PROT_READ|PROT_WRITE, MAP_SHARED|MAP_FIXED, 10, 0) = 0x7fca19151000
+mmap(NULL, 36864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)
+    = 0x7fca19151000
+mmap(0x7fca19155000, 20480, PROT_READ|PROT_WRITE, MAP_SHARED|MAP_FIXED, 10, 0)
+    = 0x7fca19155000
+mmap(0x7fca19151000, 20480, PROT_READ|PROT_WRITE, MAP_SHARED|MAP_FIXED, 10, 0)
+    = 0x7fca19151000
 ```
 
 Then, a sequence of `ioctl()` operations to enable the events:
@@ -480,7 +498,9 @@ Finally, we enter a `poll()` loop to wait for events.
 You'll note that we'll be watching 8 events--why?
 Because I have 8 cores in this VM (I culled duplicate `strace` entries above).
 ```
-poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}, {fd=5, events=POLLIN}, {fd=6, events=POLLIN}, {fd=7, events=POLLIN}, {fd=8, events=POLLIN}, {fd=9, events=POLLIN}], 7, -1) = 1 ([{fd=7, revents=POLLIN}])
+poll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}, {fd=5, events=POLLIN},
+      {fd=6, events=POLLIN}, {fd=7, events=POLLIN}, {fd=8, events=POLLIN},
+      {fd=9, events=POLLIN}], 7, -1) = 1 ([{fd=7, revents=POLLIN}])
 ```
 
 See that we got a `POLLIN` type event for file descriptor 7?
