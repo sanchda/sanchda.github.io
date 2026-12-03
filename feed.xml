@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<link href="https://sanchda.github.io/feed.xml" rel="self" type="application/atom+xml"/>
+<link href="https://david.kurchez.com/" rel="alternate" type="text/html"/>
+<updated>2026-12-02T00:00:00+00:00</updated>
+<id>https://sanchda.github.io/feed.xml</id>
+<title type="html">Preision Egnineering</title>
+<author><name>David</name></author>
+<entry>
+<title type="html">This blog moved to david.kurchez.com</title>
+<link href="https://david.kurchez.com/" rel="alternate" type="text/html"/>
+<published>2026-12-02T00:00:00+00:00</published>
+<updated>2026-12-02T00:00:00+00:00</updated>
+<id>https://sanchda.github.io/moved</id>
+<content type="html">&lt;p&gt;Everything here, and what comes next, is now at &lt;a href="https://david.kurchez.com/"&gt;david.kurchez.com&lt;/a&gt;. Its feed is &lt;a href="https://david.kurchez.com/feed.xml"&gt;https://david.kurchez.com/feed.xml&lt;/a&gt;.&lt;/p&gt;</content>
+</entry>
+</feed>

@@ -1,5 +1,4 @@
 ---
-layout: post
 date: 2024-05-28
 title: "argv and memfd_secret"
 tags: systems-programming, linux, security

@@ -1,5 +1,4 @@
 ---
-layout: post
 date: 2025-04-06
 title: "Appending a Bit, in Pieces"
 tags: systems-programming, linux

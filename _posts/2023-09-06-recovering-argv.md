@@ -1,5 +1,4 @@
 ---
-layout: post
 date: 2023-09-06
 title: "From Whence Argv"
 tags: C, POSIX

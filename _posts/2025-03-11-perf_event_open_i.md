@@ -1,5 +1,4 @@
 ---
-layout: post
 date: 2025-03-11
 title: "perf_event_open"
 tags: systems-programming, linux, observability

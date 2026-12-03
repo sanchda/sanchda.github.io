@@ -1,5 +1,4 @@
 ---
-layout: post
 date: 2023-09-20
 title: "Segfaults in Theory"
 tags: systems-programming, segfault, defect
