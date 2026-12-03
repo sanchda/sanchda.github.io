@@ -291,13 +291,16 @@ In DOS on the 8086/8088, the offset `100h` could be relative to *whatever* segme
 Segmentation makes it possible for addresses to be a bit more abstract and flexible.
 
 `MOV DX, MSG`.
+
 This moves the pointer to the block of data holding `MSG` to the `DX` register.
 
 `MOV CL, 9`.
+
 This moves 9 into the `CL` register.
 The significance of this operation is opaque for now.
 
 `CALL 5`.
+
 *This* is a CP/M compatibility interface, residing in the PSP.
 A `CALL` is really just a jump with some extra state management.
 
@@ -321,6 +324,7 @@ Why the weird address, though?  Well, the bytes of the PSP can do double-duty.  
 Not a bad trick!
 
 `RET`
+
 Finally, returns to `PSP:0` which just calls `INT 20h` to close the program.
 Why `PSP:0`?
 Before starting a COM file, DOS pushes a `0000` onto the stack, so a plain `RET` pops it and jumps right there.
@@ -454,6 +458,7 @@ Not only are we specifying groups and segments (which perhaps you expected), but
 Let's break down what's going on here.
 
 `SEGMENT _TEXT PUBLIC CLASS=CODE`.
+
 No `ORG 100h` this time!
 In MZ, we describe which segment the code and data belong to; the linker and DOS have to figure out exactly where that somewhere is.
 `_TEXT` and `CODE` are just period-appropriate names; you can change them to whatever.
@@ -461,11 +466,13 @@ In MZ, we describe which segment the code and data belong to; the linker and DOS
 `CLASS`, surprisingly, mostly just determines order; code segments come before DGROUP.
 
 `..start:`.
+
 A COM file starts at `100h` out of convention; once a file is opened, it's pretty clear to the OS where to begin execution.
 An EXE file doesn't have a "default" starting offset, so it needs to offer a level of indirection.
 This label communicates to the linker what that start point is.
 
 `MOV AX, DGROUP` and `MOV DS, AX`.
+
 Surprisingly, this is significant.
 In the COM file there was one segment, so `MSG` was just an offset and DS already pointed at the right place.
 Now, DS starts out pointing at the PSP, and nobody knows the data's segment until DOS loads the program; we need to identify that segment and load the segment register ourselves.
@@ -473,11 +480,13 @@ Fortunately, assembly language gives us the syntax whereby the OS will fill in a
 Astute readers will question why we don't just `MOV DS, DGROUP`; you can't load an immediate value straight into a segment register, so we need the `AX` detour.
 
 `MOV DX, MSG WRT DGROUP`.
+
 There are a few possible contexts for `MSG`; what we want is the relative offset from the start of the group (i.e., the 8086 segment).
 Since the `DGROUP` segment address is already loaded into `DS`, `MSG WRT DGROUP` is what we need to get that offset.
 (`WRT` -> "with respect to")
 
 `MOV AH, 9` and `INT 21h`.
+
 In the COM file, we used the CP/M API in order to call function 9.
 Since `CALL 5` is a direct, relative near call it has to stay inside `CS`, and since `CS` no longer shares a segment with PSP, `CALL 5` wouldn't do what we want it to do.
 We wouldn't want to anyway; `CALL 5` was a shim into the DOS interrupts.
@@ -485,10 +494,12 @@ CP/M code was ported as COM files; an EXE is DOS-native, and talks to `INT 21h` 
 Thus, we just use the native (DOS interrupt) interface.
 
 `MOV AX, 4C00h` and `INT 21h`.
+
 Again, COM could just `RET` into `INT 20h` at `PSP:0` since it shared a segment with PSP.
 Since an EXE has its own segments, it needs to call into DOS to end it, placing the exit code in `AL`.
 
 `GROUP DGROUP _DATA`.
+
 A group is a bundle of segments addressed through one segment register.
 The linker (LINK.EXE) requires `DGROUP`; the stack will just go right after the data, in the same segment.
 
